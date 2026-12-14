@@ -1,0 +1,7 @@
+# Local DynamoDB for tests and the dev server. Nothing here is deployed to AWS.
+services:
+  dynamodb:
+    image: amazon/dynamodb-local:latest
+    command: ["-jar", "DynamoDBLocal.jar", "-inMemory", "-sharedDb"]
+    ports:
+      - "127.0.0.1:8000:8000"

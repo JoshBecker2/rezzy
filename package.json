@@ -1,0 +1,23 @@
+{
+  "name": "rezzy",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Serverless reservation book for restaurant staff",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test \"tests/**/*.test.mjs\"",
+    "test:unit": "node --test \"tests/unit/*.test.mjs\"",
+    "db:up": "docker compose up -d dynamodb",
+    "db:down": "docker compose down",
+    "dev": "node scripts/dev-server.mjs",
+    "icons": "node scripts/make-icons.mjs"
+  },
+  "devDependencies": {
+    "@aws-sdk/client-cognito-identity-provider": "^3.700.0",
+    "@aws-sdk/client-dynamodb": "^3.700.0",
+    "@aws-sdk/client-kms": "^3.700.0",
+    "@aws-sdk/client-ssm": "^3.700.0",
+    "@aws-sdk/lib-dynamodb": "^3.700.0"
+  }
+}

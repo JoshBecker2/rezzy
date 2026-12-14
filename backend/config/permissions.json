@@ -1,0 +1,24 @@
+{
+  "actions": [
+    "reservation:read",
+    "reservation:check",
+    "reservation:create",
+    "reservation:update",
+    "reservation:delete",
+    "user:list",
+    "user:invite",
+    "user:update",
+    "user:delete",
+    "bug:report"
+  ],
+  "roles": {
+    "level0": {
+      "label": "Manager",
+      "allow": ["*"]
+    },
+    "level1": {
+      "label": "Staff",
+      "allow": ["reservation:read", "reservation:check", "reservation:create", "bug:report"]
+    }
+  }
+}

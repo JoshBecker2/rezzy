@@ -1,0 +1,7 @@
+{
+  "name": "rezzy-api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Rezzy Lambda API (bundled by SAM + esbuild; AWS SDK v3 comes from the Lambda runtime)"
+}
