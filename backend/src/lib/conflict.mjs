@@ -74,3 +74,21 @@ export function conflictsByReservation(reservations) {
   }
   return result;
 }
+
+/**
+ * Advisory hours check: warns when the start is outside opening hours or the
+ * soft window runs past closing. Never blocks - staff decide.
+ */
+export function hoursWarnings(slot, config) {
+  if (!config.openTime || !config.closeTime) return [];
+  const open = toMinutes(config.openTime);
+  const close = toMinutes(config.closeTime);
+  const start = toMinutes(slot.start);
+  if (start < open || start >= close) {
+    return [`Outside opening hours (${fmt12(config.openTime)}-${fmt12(config.closeTime)})`];
+  }
+  if (start + slot.durationMin > close) {
+    return [`Runs past closing: ends ${fmt12(toHHMM(start + slot.durationMin))}, closes ${fmt12(config.closeTime)}`];
+  }
+  return [];
+}

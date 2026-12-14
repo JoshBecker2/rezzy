@@ -54,6 +54,20 @@ export function reservationSuite(label, getStore) {
         assert.equal(body.ok, true);
       });
 
+      it('warns (without blocking) when outside hours or running past closing', async () => {
+        const h = await setup();
+        const check = async (over) =>
+          (await h.call('POST /api/reservations/check', { user: STAFF, body: party(over) })).body;
+        assert.deepEqual((await check({ start: '18:00' })).warnings, []);
+        const early = await check({ start: '09:00' });
+        assert.equal(early.ok, true);
+        assert.match(early.warnings[0], /Outside opening hours \(11:00 AM-11:00 PM\)/);
+        const late = await check({ start: '22:00', size: 12 });
+        assert.match(late.warnings[0], /Runs past closing: ends 11:30 PM, closes 11:00 PM/);
+        const booked = await book(h, { start: '09:00' });
+        assert.equal(booked.status, 201);
+      });
+
       it('same table overlapping -> conflict with a short readable reason', async () => {
         const h = await setup();
         await book(h, { partyName: 'Amanda B', tables: ['T9'] });

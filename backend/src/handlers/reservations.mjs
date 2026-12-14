@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { can } from '../lib/authorize.mjs';
 import { containsCardNumber } from '../lib/cardGuard.mjs';
-import { conflictsByReservation, describeConflict, durationFor, findConflicts } from '../lib/conflict.mjs';
+import { conflictsByReservation, describeConflict, durationFor, findConflicts, hoursWarnings } from '../lib/conflict.mjs';
 import { decryptJson, encryptJson } from '../lib/crypto.mjs';
 import { HttpError } from '../lib/http.mjs';
 import { addDays, isValidDate, isValidTime, nowIn, toHHMM, toMinutes } from '../lib/time.mjs';
@@ -123,8 +123,9 @@ export function reservationRoutes({ store, config, permissions, now = () => new 
         const slot = validateSlot(body, config);
         const existing = await sameDay(slot.date);
         const hits = findConflicts(slot, existing, { excludeId: typeof body.excludeId === 'string' ? body.excludeId : undefined });
-        if (hits.length === 0) return { body: { ok: true, conflicts: [] } };
-        return { body: { ok: false, conflicts: await describe(hits, store, user, permissions) } };
+        const warnings = hoursWarnings(slot, config);
+        if (hits.length === 0) return { body: { ok: true, conflicts: [], warnings } };
+        return { body: { ok: false, conflicts: await describe(hits, store, user, permissions), warnings } };
       },
     },
 

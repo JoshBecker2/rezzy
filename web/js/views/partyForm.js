@@ -55,6 +55,7 @@ export function partyForm({ restaurant, initial = {}, excludeId, submitLabel, on
 
   function paintStatus(state) {
     status.replaceChildren();
+    const warnings = state.warnings ?? [];
     if (state.kind === 'idle') {
       status.append(h('p', { class: 'msg msg-info small' }, 'Pick date, time, tables and size to check for conflicts.'));
     } else if (state.kind === 'checking') {
@@ -68,6 +69,7 @@ export function partyForm({ restaurant, initial = {}, excludeId, submitLabel, on
     } else if (state.kind === 'invalid') {
       status.append(h('p', { class: 'msg msg-error small' }, state.message));
     }
+    for (const w of warnings) status.append(h('p', { class: 'msg msg-warn small' }, `⚠ ${w}`));
     submit.textContent = state.kind === 'conflict' ? 'Add anyway' : submitLabel;
     submit.className = state.kind === 'conflict' ? 'btn-warn' : 'btn-primary';
   }
@@ -83,7 +85,9 @@ export function partyForm({ restaurant, initial = {}, excludeId, submitLabel, on
       const out = await api('POST', '/api/reservations/check', { ...slot(), excludeId });
       if (mine !== seq) return; // a newer check superseded this one
       conflicts = out.ok ? [] : out.conflicts;
-      paintStatus(out.ok ? { kind: 'ok' } : { kind: 'conflict', conflicts: out.conflicts });
+      paintStatus(
+        out.ok ? { kind: 'ok', warnings: out.warnings } : { kind: 'conflict', conflicts: out.conflicts, warnings: out.warnings },
+      );
     } catch (err) {
       if (mine !== seq) return;
       conflicts = null;
