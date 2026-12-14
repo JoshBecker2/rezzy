@@ -1,4 +1,4 @@
-import config from '../backend/config/restaurant.json' with { type: 'json' };
+import config from './fixtures/restaurant.json' with { type: 'json' };
 import permissions from '../backend/config/permissions.json' with { type: 'json' };
 import { createApi } from '../backend/src/api.mjs';
 import { createMemoryCognito } from '../backend/src/lib/cognito.mjs';
@@ -41,7 +41,7 @@ export function makeHarness({ store = createMemoryStore(), reporter = null, now 
     { id: MANAGER.sub, sub: MANAGER.sub, email: MANAGER.email, name: MANAGER.name, role: 'level0' },
     { id: STAFF.sub, sub: STAFF.sub, email: STAFF.email, name: STAFF.name, role: 'level1' },
   ]);
-  const handler = createApi({ store, cognito, reporter, now });
+  const handler = createApi({ store, cognito, reporter, now, config });
   const call = async (routeKey, opts) => {
     const res = await handler(event(routeKey, opts));
     return { status: res.statusCode, body: JSON.parse(res.body) };

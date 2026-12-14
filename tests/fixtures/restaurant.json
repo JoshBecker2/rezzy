@@ -1,0 +1,18 @@
+{
+  "name": "Rezzy",
+  "timezone": "America/New_York",
+  "minPartySize": 10,
+  "maxPartySize": 200,
+  "openTime": "11:00",
+  "closeTime": "23:00",
+  "durationBands": [
+    { "minSize": 10, "maxSize": 14, "minutes": 90 },
+    { "minSize": 15, "maxSize": 999, "minutes": 120 }
+  ],
+  "tables": [
+    { "id": "T7", "capacity": 8 },
+    { "id": "T8", "capacity": 8 },
+    { "id": "T9", "capacity": 12 },
+    { "id": "T10", "capacity": 12 }
+  ]
+}
