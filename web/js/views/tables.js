@@ -144,6 +144,7 @@ export function tablesView(ctx, params = new URLSearchParams()) {
       today: () => ctx.now.date,
       // Days that already have reservations (not counting the one being edited), so staff know to double check.
       bookedDates: () => new Set(ctx.upcoming.filter((x) => x.id !== r.id).map((x) => x.date)),
+      bookings: () => ctx.upcoming,
       initial: r,
       excludeId: r.id,
       submitLabel: 'Save changes',

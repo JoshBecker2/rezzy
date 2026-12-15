@@ -2,7 +2,7 @@
 
 A mobile-first reservation book for restaurant staff. Serverless on AWS (static site on S3 + CloudFront, Lambda behind an HTTP API, DynamoDB, Cognito, KMS), built to sit in the AWS free tier or under about $5/month.
 
-- **Shared book**: Home (next reservation, conflict alerts, New Party), Tables (find / sort / edit / remove), Settings (employees, invites).
+- **Shared book**: Home (next reservation(s), conflict alerts, New Party; a warning appears when a phone number is already booked), Tables (find / sort / edit / remove), Settings (employees, invites).
 - **Invite-only staff accounts** with roles. Cognito emails a temporary password; the person picks their own on first sign-in.
 - **Permissions are data**: `backend/config/permissions.json`. Change who can do what without touching code.
 - **Conflict check** while the caller is still on the phone. It is advisory: staff see a one-line reason, can still save ("Add anyway"), and a conflict alert stays up until someone resolves it.

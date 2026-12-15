@@ -1,5 +1,6 @@
 import { api } from '../api.js';
 import { h } from '../dom.js';
+import { nextUp } from '../bookings.js';
 import { fmt12, fmtDate, formatPhone, tablesLabel, telHref } from '../format.js';
 import { icon } from '../icons.js';
 import { toast } from '../ui.js';
@@ -49,30 +50,38 @@ export function homeView(ctx) {
     );
   }
 
+  function nextEntry(r) {
+    return h(
+      'div',
+      { class: 'next-entry' },
+      h('div', { class: 'next-name' }, r.partyName),
+      h(
+        'div',
+        { class: 'next-meta' },
+        h(
+          'div',
+          {},
+          h('div', {}, `${fmt12(r.start)}  ·  ${fmtDate(r.date)}`),
+          h('div', { class: 'muted' }, `@${tablesLabel(r.tables)} (${r.size} ppl)`),
+          h('div', { class: 'muted' }, formatPhone(r.phone)),
+        ),
+        h('a', { class: 'call', href: telHref(r.phone), 'aria-label': `Call ${r.partyName}` }, icon('phone')),
+      ),
+    );
+  }
+
   function paintNext() {
     nextCard.replaceChildren();
-    const nowKey = `${ctx.now.date}T${ctx.now.time}`;
-    const next = ctx.upcoming.find((r) => `${r.date}T${r.start}` >= nowKey);
+    // Every party starting at the next time slot, not just one: two can arrive together.
+    const next = nextUp(ctx.upcoming, ctx.now);
     nextCard.append(
       h(
         'section',
-        { class: next ? 'card next' : 'card' },
-        next
+        { class: next.length ? 'card next' : 'card' },
+        next.length
           ? [
-              h('div', { class: 'next-label' }, 'Next reservation'),
-              h('div', { class: 'next-name' }, next.partyName),
-              h(
-                'div',
-                { class: 'next-meta' },
-                h(
-                  'div',
-                  {},
-                  h('div', {}, `${fmt12(next.start)}  ·  ${fmtDate(next.date)}`),
-                  h('div', { class: 'muted' }, `@${tablesLabel(next.tables)} (${next.size} ppl)`),
-                  h('div', { class: 'muted' }, formatPhone(next.phone)),
-                ),
-                h('a', { class: 'call', href: telHref(next.phone), 'aria-label': `Call ${next.partyName}` }, icon('phone')),
-              ),
+              h('div', { class: 'next-label' }, next.length === 1 ? 'Next reservation' : `Next reservations · ${next.length} at ${fmt12(next[0].start)}`),
+              ...next.map(nextEntry),
             ]
           : h('p', { class: 'muted' }, 'No upcoming reservations.'),
         h('button', { type: 'button', class: 'see-all', onClick: () => (location.hash = '#/tables') }, 'See all'),
@@ -91,6 +100,7 @@ export function homeView(ctx) {
       restaurant: ctx.restaurant,
       today: () => ctx.now.date,
       bookedDates: () => new Set(ctx.upcoming.map((r) => r.date)),
+      bookings: () => ctx.upcoming,
       submitLabel: 'Add Party',
       async onSubmit(payload) {
         const { reservation } = await api('POST', '/api/reservations', payload);

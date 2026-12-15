@@ -1,7 +1,8 @@
 import { ApiError, api } from '../api.js';
 import { debounce, h } from '../dom.js';
 import { dayPicker } from '../dayPicker.js';
-import { fmt12, formatPhone } from '../format.js';
+import { sameNumberBookings } from '../bookings.js';
+import { fmt12, fmtDate, formatPhone } from '../format.js';
 import { timePicker } from '../timePicker.js';
 
 /**
@@ -12,16 +13,30 @@ import { timePicker } from '../timePicker.js';
  * sent with acknowledgeConflict, so staff can take the table and details now and
  * sort the clash out afterwards.
  */
-export function partyForm({ restaurant, today = () => new Date().toISOString().slice(0, 10), bookedDates = () => new Set(), initial = {}, excludeId, submitLabel, onSubmit, onCancel }) {
+export function partyForm({ restaurant, today = () => new Date().toISOString().slice(0, 10), bookedDates = () => new Set(), bookings = () => [], initial = {}, excludeId, submitLabel, onSubmit, onCancel }) {
   let conflicts = null; // null = unknown, [] = clear, [..] = clashes
   let seq = 0;
   let busy = false;
 
   const name = h('input', { type: 'text', value: initial.partyName ?? '', maxLength: 80, required: true, autocomplete: 'off', placeholder: 'Party name' });
   const phone = h('input', { type: 'tel', value: formatPhone(initial.phone ?? ''), inputMode: 'tel', required: true, autocomplete: 'off', placeholder: '(716) 635-9500' });
+  // Advisory only: the same number on another upcoming booking (double call, repeat guest). Never blocks.
+  const phoneNote = h('div', { class: 'phone-note', 'aria-live': 'polite' });
+  function paintPhoneNote() {
+    phoneNote.replaceChildren();
+    const hits = sameNumberBookings(bookings(), phone.value, excludeId);
+    if (!hits.length) return;
+    const list = hits
+      .slice(0, 2)
+      .map((r) => `${r.partyName}, ${fmtDate(r.date)} ${fmt12(r.start)}`)
+      .join(' · ');
+    const more = hits.length > 2 ? ` · and ${hits.length - 2} more` : '';
+    phoneNote.append(h('p', { class: 'msg msg-warn small' }, `⚠ This number is already booked: ${list}${more}`));
+  }
   phone.addEventListener('input', () => {
     const f = formatPhone(phone.value);
     if (f !== phone.value) phone.value = f;
+    paintPhoneNote();
   });
   // Custom pickers instead of native date/time inputs: those open full screen on iOS, pop the
   // keyboard, auto-fill today, and a single datetime-local overflowed narrow screens.
@@ -121,6 +136,7 @@ export function partyForm({ restaurant, today = () => new Date().toISOString().s
     { class: 'form party-form' },
     h('label', { class: 'field' }, 'Party name', name),
     h('div', { class: 'row' }, h('label', { class: 'field' }, 'Phone', phone), h('label', { class: 'field' }, 'Party size', size)),
+    phoneNote,
     h('div', { class: 'field' }, h('span', {}, 'Date & time'), h('div', { class: 'row' }, h('div', { class: 'pick-wrap' }, dateIn.trigger, dateIn.popover), h('div', { class: 'pick-wrap' }, timeIn.trigger, timeIn.popover))),
     h('div', { class: 'field' }, h('span', {}, 'Tables (pick more than one to join them)'), h('div', { class: 'chips' }, chips)),
     h('label', { class: 'field' }, 'Notes (optional)', notes),
@@ -171,6 +187,7 @@ export function partyForm({ restaurant, today = () => new Date().toISOString().s
   });
 
   paintStatus({ kind: 'idle' });
+  paintPhoneNote();
   if (initial.date) runCheck();
 
   return {
@@ -183,6 +200,7 @@ export function partyForm({ restaurant, today = () => new Date().toISOString().s
       for (const c of form.querySelectorAll('.chip input')) c.checked = false;
       conflicts = null;
       seq++;
+      paintPhoneNote();
       paintStatus({ kind: 'idle' });
     },
   };

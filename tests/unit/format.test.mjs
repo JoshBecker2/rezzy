@@ -1,6 +1,21 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { formatPhone } from '../../web/js/format.js';
+import { formatPhone, phoneKey } from '../../web/js/format.js';
+
+describe('phoneKey', () => {
+  it('matches the same number however it is written', () => {
+    const k = phoneKey('7166359500');
+    for (const raw of ['(716) 635-9500', '716-635-9500', '+1 (716) 635-9500', '1 716 635 9500']) {
+      assert.equal(phoneKey(raw), k, raw);
+    }
+    assert.notEqual(phoneKey('(716) 635-9501'), k);
+  });
+
+  it('gives nothing to compare until there are enough digits', () => {
+    assert.equal(phoneKey(''), '');
+    assert.equal(phoneKey('(716) 63'), '');
+  });
+});
 
 describe('formatPhone', () => {
   it('formats a 10-digit US number however it was typed', () => {

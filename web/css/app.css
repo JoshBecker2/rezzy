@@ -246,6 +246,10 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 .card.next { border: 2px solid var(--accent); box-shadow: 0 0 0 4px rgba(255, 90, 95, 0.14); }
 .next-label { color: var(--muted); font-size: 0.85rem; }
 .next-name { font-size: 1.35rem; font-weight: 700; margin: 0.1rem 0; }
+/* Several parties at the same next time: stack them with a divider between. */
+.next-entry + .next-entry { margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--line); }
+.phone-note { margin-top: -0.25rem; }
+.phone-note .msg { padding: 0.4rem 0.7rem; margin: 0; }
 .next-meta { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; }
 .call {
   display: inline-grid;

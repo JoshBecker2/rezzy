@@ -39,7 +39,18 @@ export function formatPhone(raw) {
   return us(d);
 }
 
-export const tablesLabel = (tables) => tables.join('+');
+/**
+ * The part of a phone number that identifies the line, for spotting the same number written two ways
+ * ("716-635-9500" vs "+1 (716) 635-9500"). A leading US country code is dropped; anything shorter than
+ * a plain 7-digit number gives '' (nothing worth comparing yet).
+ */
+export function phoneKey(raw) {
+  let d = digits(raw);
+  if (d.length === 11 && d[0] === '1') d = d.slice(1);
+  return d.length >= 7 ? d : '';
+}
+
+export const tablesLabel =(tables) => tables.join('+');
 
 export function addDays(yyyymmdd, n) {
   const d = new Date(`${yyyymmdd}T00:00:00Z`);
