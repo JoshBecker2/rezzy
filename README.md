@@ -22,14 +22,32 @@ Each API route requires one action string (`reservation:update`, `user:invite`, 
 ## Conflict rules (`backend/config/restaurant.json`)
 
 - Minimum party size 10 (`minPartySize`).
-- A party holds its table(s) for a window set by size band (`durationBands`, default 10-14 = 90 min, 15+ = 120 min). The window is soft; it is only used to detect overlap.
+- A party holds its table(s) for a window set by size band (`durationBands`, default 10-14 = 60 min, 15+ = 90 min). The window is soft; it is only used to detect overlap.
 - A reservation can hold several tables (T7+T8 joined). It conflicts if **any** of them overlaps another booking. Back-to-back is fine.
 - Party size vs table capacity is not enforced; staff decide.
 - **Edit the `tables` list to match the real floor plan** (it ships with placeholder T7-T10).
 
 ## Local development (no AWS needed)
 
-Needs Node 22+ and Docker.
+Needs **Node 22 or newer** and Docker. Node 22 is required because the code uses JSON import attributes (`import x from './x.json' with { type: 'json' }`) and the Lambda runs `nodejs22.x`. On an older Node, `npm install` and `npm test` stop with a message saying so; `npm run dev` has no such check and would fail with `Unexpected token 'with'`.
+
+### Set up Node 22
+
+Check what you have first:
+
+```bash
+node --version       # needs v22.x or higher
+```
+
+If it is older, install Node 22 (LTS) using one of these, then **open a new terminal** and run `node --version` again:
+
+- **Windows**: `winget install OpenJS.NodeJS.LTS`, or the installer from [nodejs.org](https://nodejs.org). Or use [nvm-windows](https://github.com/coreybutler/nvm-windows): `nvm install 22` then `nvm use 22`.
+- **macOS / Linux**: with [nvm](https://github.com/nvm-sh/nvm), run `nvm install` then `nvm use` in the project folder. The repo's `.nvmrc` selects Node 22.
+- **Anywhere**: download the Node 22 installer from [nodejs.org](https://nodejs.org).
+
+The repo sets `engine-strict=true` in `.npmrc`, so `npm install` refuses to run on a Node older than 22 instead of only warning.
+
+### Run it
 
 ```bash
 npm install
