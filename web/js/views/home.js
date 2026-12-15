@@ -1,6 +1,6 @@
 import { api } from '../api.js';
 import { h } from '../dom.js';
-import { fmt12, fmtDate, tablesLabel, telHref } from '../format.js';
+import { fmt12, fmtDate, formatPhone, tablesLabel, telHref } from '../format.js';
 import { icon } from '../icons.js';
 import { toast } from '../ui.js';
 import { partyForm } from './partyForm.js';
@@ -69,6 +69,7 @@ export function homeView(ctx) {
                   {},
                   h('div', {}, `${fmt12(next.start)}  ·  ${fmtDate(next.date)}`),
                   h('div', { class: 'muted' }, `@${tablesLabel(next.tables)} (${next.size} ppl)`),
+                  h('div', { class: 'muted' }, formatPhone(next.phone)),
                 ),
                 h('a', { class: 'call', href: telHref(next.phone), 'aria-label': `Call ${next.partyName}` }, icon('phone')),
               ),
@@ -88,6 +89,8 @@ export function homeView(ctx) {
   if (ctx.can('reservation:create')) {
     const form = partyForm({
       restaurant: ctx.restaurant,
+      today: () => ctx.now.date,
+      bookedDates: () => new Set(ctx.upcoming.map((r) => r.date)),
       submitLabel: 'Add Party',
       async onSubmit(payload) {
         const { reservation } = await api('POST', '/api/reservations', payload);

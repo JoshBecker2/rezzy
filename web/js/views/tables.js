@@ -1,7 +1,7 @@
 import { ApiError, api } from '../api.js';
 import { h } from '../dom.js';
 import { dayPicker } from '../dayPicker.js';
-import { addDays, digits, fmt12, fmtDate, tablesLabel, telHref } from '../format.js';
+import { addDays, digits, fmt12, fmtDate, formatPhone, tablesLabel, telHref } from '../format.js';
 import { confirmDialog, openSheet, toast } from '../ui.js';
 import { partyForm } from './partyForm.js';
 
@@ -81,7 +81,8 @@ export function tablesView(ctx, params = new URLSearchParams()) {
   }
 
   function card(r) {
-    const canEdit = ctx.can('reservation:update');
+    // Managers edit anything; Staff only the reservations they took themselves.
+    const canEdit = ctx.can('reservation:update') || (ctx.can('reservation:update:own') && r.takenBy?.sub === ctx.me.user.sub);
     const canDelete = ctx.can('reservation:delete');
     return h(
       'article',
@@ -98,7 +99,7 @@ export function tablesView(ctx, params = new URLSearchParams()) {
         h(
           'div',
           { class: 'res-info' },
-          h('a', { href: telHref(r.phone) }, r.phone),
+          h('a', { href: telHref(r.phone) }, formatPhone(r.phone)),
           h('span', { class: 'muted small' }, `${tablesLabel(r.tables)} · ${r.size} ppl`),
           h('span', { class: 'muted small' }, `Taken by: ${r.takenBy?.name ?? 'unknown'}`),
         ),
@@ -140,6 +141,9 @@ export function tablesView(ctx, params = new URLSearchParams()) {
   function edit(r) {
     const form = partyForm({
       restaurant: ctx.restaurant,
+      today: () => ctx.now.date,
+      // Days that already have reservations (not counting the one being edited), so staff know to double check.
+      bookedDates: () => new Set(ctx.upcoming.filter((x) => x.id !== r.id).map((x) => x.date)),
       initial: r,
       excludeId: r.id,
       submitLabel: 'Save changes',

@@ -92,6 +92,7 @@ input[type="date"], input[type="time"] {
   background: var(--bg);
   color: var(--muted);
   font-size: 16px;
+  padding: 0.6rem 0.75rem; /* same inset as the inputs beside it */
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -294,16 +295,16 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 
 /* ---------- tables (reservation list) ---------- */
 
-.toolbar { display: grid; gap: 0.6rem; position: relative; }
+.toolbar { display: grid; gap: 0.6rem; }
 .toolbar .field-btn { min-height: var(--tap); }
 
-/* Day calendar popover: opens under the toolbar, not full screen. */
-.cal {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: calc(100% + 0.35rem);
-  z-index: 15;
+/* Small pickers (day calendar, time). Positioned by popover.js with fixed coordinates so
+   they aren't clipped by a dialog and can flip above the field. */
+.pick-wrap { min-width: 0; }
+.party-form .field-btn { min-height: 44px; }
+.pop {
+  position: fixed;
+  z-index: 60;
   padding: 0.6rem;
   background: var(--surface);
   border: 1px solid var(--line);
@@ -329,7 +330,16 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
   background: var(--warn);
 }
 .cal-day.is-selected.has-dot::after { background: #1b0506; }
-.cal-foot { display: flex; justify-content: flex-end; margin-top: 0.4rem; }
+.cal-foot { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.4rem; }
+.pop.hidden { display: none; }
+.cal-key { margin-right: auto; align-self: center; display: inline-flex; align-items: center; gap: 0.4rem; color: var(--muted); font-size: 0.8rem; }
+.cal-key::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--warn); }
+.pop-title { color: var(--muted); font-size: 0.8rem; padding: 0.2rem 0.1rem; }
+.pick-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.pick-ampm { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 0.5rem; }
+.pick { min-height: 40px; padding: 0; border: 1px solid transparent; background: transparent; }
+.pick-ampm .pick { border-color: var(--line); }
+.pick.is-selected { background: var(--accent); border-color: var(--accent); color: #1b0506; font-weight: 700; }
 .toolbar .row { align-items: end; }
 .seg { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .toolbar-end { display: flex; align-items: end; }

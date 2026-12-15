@@ -1,6 +1,8 @@
 import { ApiError, api } from '../api.js';
 import { debounce, h } from '../dom.js';
-import { fmt12 } from '../format.js';
+import { dayPicker } from '../dayPicker.js';
+import { fmt12, formatPhone } from '../format.js';
+import { timePicker } from '../timePicker.js';
 
 /**
  * The reservation form, shared by Home (New Party) and Tables (Edit Party).
@@ -10,17 +12,21 @@ import { fmt12 } from '../format.js';
  * sent with acknowledgeConflict, so staff can take the table and details now and
  * sort the clash out afterwards.
  */
-export function partyForm({ restaurant, initial = {}, excludeId, submitLabel, onSubmit, onCancel }) {
+export function partyForm({ restaurant, today = () => new Date().toISOString().slice(0, 10), bookedDates = () => new Set(), initial = {}, excludeId, submitLabel, onSubmit, onCancel }) {
   let conflicts = null; // null = unknown, [] = clear, [..] = clashes
   let seq = 0;
   let busy = false;
 
   const name = h('input', { type: 'text', value: initial.partyName ?? '', maxLength: 80, required: true, autocomplete: 'off', placeholder: 'Party name' });
-  const phone = h('input', { type: 'tel', value: initial.phone ?? '', inputMode: 'tel', required: true, autocomplete: 'off', placeholder: '(716) 635-9500' });
-  // Separate date and time fields: a single datetime-local input overflowed narrow screens and,
-  // with a 15-minute step, rejected any time that wasn't on a quarter hour.
-  const dateIn = h('input', { type: 'date', required: true, 'aria-label': 'Date', value: initial.date ?? '' });
-  const timeIn = h('input', { type: 'time', required: true, 'aria-label': 'Time', value: initial.start ?? '' });
+  const phone = h('input', { type: 'tel', value: formatPhone(initial.phone ?? ''), inputMode: 'tel', required: true, autocomplete: 'off', placeholder: '(716) 635-9500' });
+  phone.addEventListener('input', () => {
+    const f = formatPhone(phone.value);
+    if (f !== phone.value) phone.value = f;
+  });
+  // Custom pickers instead of native date/time inputs: those open full screen on iOS, pop the
+  // keyboard, auto-fill today, and a single datetime-local overflowed narrow screens.
+  const dateIn = dayPicker({ today, marked: bookedDates, value: initial.date ?? '', emptyLabel: 'Pick a date', ariaLabel: 'Date', onChange: () => recheck() });
+  const timeIn = timePicker({ value: initial.start ?? '', emptyLabel: 'Pick a time', ariaLabel: 'Time', onChange: () => recheck() });
   const size = h('input', { type: 'number', min: restaurant.minPartySize, max: restaurant.maxPartySize, step: 1, inputMode: 'numeric', required: true, value: initial.size ?? '', placeholder: `${restaurant.minPartySize}+` });
   const notes = h('textarea', { maxLength: 500, rows: 2, placeholder: 'Order notes. Never enter card numbers.' }, initial.notes ?? '');
 
@@ -48,7 +54,7 @@ export function partyForm({ restaurant, initial = {}, excludeId, submitLabel, on
   const submit = h('button', { type: 'submit', class: 'btn-primary' }, submitLabel);
 
   const slot = () => {
-    return { date: dateIn.value, start: timeIn.value, tables: [...chosen], size: size.value === '' ? null : Number(size.value) };
+    return { date: dateIn.value(), start: timeIn.value(), tables: [...chosen], size: size.value === '' ? null : Number(size.value) };
   };
   const slotReady = () => {
     const s = slot();
@@ -108,14 +114,14 @@ export function partyForm({ restaurant, initial = {}, excludeId, submitLabel, on
     debouncedCheck();
   };
   recheck.cancel = debouncedCheck.cancel;
-  for (const el of [dateIn, timeIn, size]) el.addEventListener('input', recheck);
+  size.addEventListener('input', recheck);
 
   const form = h(
     'form',
     { class: 'form party-form' },
     h('label', { class: 'field' }, 'Party name', name),
     h('div', { class: 'row' }, h('label', { class: 'field' }, 'Phone', phone), h('label', { class: 'field' }, 'Party size', size)),
-    h('div', { class: 'field' }, h('span', {}, 'Date & time'), h('div', { class: 'row' }, dateIn, timeIn)),
+    h('div', { class: 'field' }, h('span', {}, 'Date & time'), h('div', { class: 'row' }, h('div', { class: 'pick-wrap' }, dateIn.trigger, dateIn.popover), h('div', { class: 'pick-wrap' }, timeIn.trigger, timeIn.popover))),
     h('div', { class: 'field' }, h('span', {}, 'Tables (pick more than one to join them)'), h('div', { class: 'chips' }, chips)),
     h('label', { class: 'field' }, 'Notes (optional)', notes),
     status,
@@ -133,6 +139,11 @@ export function partyForm({ restaurant, initial = {}, excludeId, submitLabel, on
     if (busy) return;
     recheck.cancel();
     error.classList.add('hidden');
+    if (!dateIn.value() || !timeIn.value()) {
+      error.textContent = 'Pick a date and a time.';
+      error.classList.remove('hidden');
+      return;
+    }
     busy = true;
     submit.disabled = true;
     const knownConflict = Array.isArray(conflicts) && conflicts.length > 0;
@@ -166,6 +177,8 @@ export function partyForm({ restaurant, initial = {}, excludeId, submitLabel, on
     el: form,
     reset() {
       form.reset();
+      dateIn.set('');
+      timeIn.set('');
       chosen.clear();
       for (const c of form.querySelectorAll('.chip input')) c.checked = false;
       conflicts = null;

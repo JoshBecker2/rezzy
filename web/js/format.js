@@ -15,6 +15,30 @@ export const telHref = (phone) => `tel:${String(phone).replace(/[^\d+]/g, '')}`;
 
 export const digits = (s) => String(s ?? '').replace(/\D/g, '');
 
+/**
+ * Format a phone number as it is typed, and for display.
+ * US numbers (optionally with a leading 1 / +1) become "(716) 635-9500" / "+1 (716) 635-9500".
+ * Anything else (international "+44 ...", more digits than a US number) is left exactly as typed.
+ * The result depends only on the digits, so deleting a character never gets "stuck" on punctuation.
+ */
+export function formatPhone(raw) {
+  const text = String(raw ?? '').trim();
+  const d = digits(text);
+  if (!d) return '';
+  if (text.startsWith('+') && d[0] !== '1') return text;
+  const us = (n) => {
+    if (n.length <= 3) return n;
+    if (n.length <= 6) return `(${n.slice(0, 3)}) ${n.slice(3)}`;
+    return `(${n.slice(0, 3)}) ${n.slice(3, 6)}-${n.slice(6)}`;
+  };
+  if (d[0] === '1' && !text.startsWith('(')) {
+    if (d.length > 11) return text;
+    return d.length === 1 ? '+1' : `+1 ${us(d.slice(1))}`;
+  }
+  if (d.length > 10) return text;
+  return us(d);
+}
+
 export const tablesLabel = (tables) => tables.join('+');
 
 export function addDays(yyyymmdd, n) {
