@@ -8,8 +8,8 @@
     "node": ">=22"
   },
   "scripts": {
-    "test": "node --test \"tests/**/*.test.mjs\"",
-    "test:unit": "node --test \"tests/unit/*.test.mjs\"",
+    "test": "node scripts/run-tests.mjs",
+    "test:unit": "node scripts/run-tests.mjs unit",
     "db:up": "docker compose up -d dynamodb",
     "db:down": "docker compose down",
     "dev": "node scripts/dev-server.mjs",
