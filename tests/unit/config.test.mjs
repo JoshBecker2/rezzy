@@ -5,11 +5,13 @@ import { toMinutes } from '../../backend/src/lib/time.mjs';
 
 // Guards the real, user-edited floor plan: a typo here would break every booking.
 describe('backend/config/restaurant.json', () => {
-  it('has unique tables with positive capacities', () => {
+  it('has unique tables; capacity is optional but must be a positive integer when given', () => {
     const ids = config.tables.map((t) => t.id);
     assert.equal(new Set(ids).size, ids.length, 'duplicate table id');
     assert.ok(ids.length > 0);
-    for (const t of config.tables) assert.ok(Number.isInteger(t.capacity) && t.capacity > 0, `${t.id} capacity`);
+    for (const t of config.tables) {
+      if (t.capacity !== undefined) assert.ok(Number.isInteger(t.capacity) && t.capacity > 0, `${t.id} capacity`);
+    }
   });
 
   it('opens before it closes, both as HH:mm', () => {

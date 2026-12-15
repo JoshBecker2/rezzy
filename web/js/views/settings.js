@@ -152,8 +152,8 @@ export function settingsView(ctx, { onSignOut }) {
       const form = h(
         'form',
         { class: 'form' },
-        h('label', { class: 'field' }, 'Name', inviteName),
-        h('div', { class: 'row' }, h('label', { class: 'field' }, 'Email address', email), h('label', { class: 'field' }, 'as role', roleSelect)),
+        h('label', { class: 'field' }, 'Email address', email),
+        h('div', { class: 'row' }, h('label', { class: 'field' }, 'Name', inviteName), h('label', { class: 'field' }, 'as role', roleSelect)),
         error,
         go,
       );

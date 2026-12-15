@@ -2,7 +2,7 @@ import { ApiError, api, setUnauthorizedHandler } from './api.js';
 import * as auth from './auth.js';
 import { clear, h } from './dom.js';
 import { isDialogOpen } from './ui.js';
-import { conflictPairs, homeView } from './views/home.js';
+import { homeView } from './views/home.js';
 import { loginView } from './views/login.js';
 import { settingsView } from './views/settings.js';
 import { tablesView } from './views/tables.js';
@@ -51,10 +51,11 @@ const TABS = [
 function paintBadge() {
   const badge = document.getElementById('tables-badge');
   if (!badge) return;
-  const n = conflictPairs(ctx.upcoming).length;
+  // Reservations still to come today, by the restaurant's clock (ctx.now comes from the server).
+  const n = ctx.upcoming.filter((r) => r.date === ctx.now.date && r.start >= ctx.now.time).length;
   badge.textContent = String(n);
   badge.classList.toggle('hidden', n === 0);
-  badge.setAttribute('aria-label', `${n} time conflicts`);
+  badge.setAttribute('aria-label', `${n} reservation${n === 1 ? '' : 's'} still to come today`);
 }
 
 function buildShell() {
@@ -70,7 +71,12 @@ function buildShell() {
         h(
           'a',
           { class: 'tab', href: `#/${t.id}`, 'data-tab': t.id },
-          h('span', {}, t.label, t.id === 'tables' ? h('span', { id: 'tables-badge', class: 'badge hidden' }, '0') : null),
+          h(
+            'span',
+            { class: 'tab-text' },
+            h('span', { class: 'tab-label' }, t.label),
+            t.id === 'tables' ? h('span', { id: 'tables-badge', class: 'badge hidden' }, '0') : null,
+          ),
         ),
       ),
     ),

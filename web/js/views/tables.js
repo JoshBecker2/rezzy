@@ -1,5 +1,6 @@
 import { ApiError, api } from '../api.js';
 import { h } from '../dom.js';
+import { dayPicker } from '../dayPicker.js';
 import { addDays, digits, fmt12, fmtDate, tablesLabel, telHref } from '../format.js';
 import { confirmDialog, openSheet, toast } from '../ui.js';
 import { partyForm } from './partyForm.js';
@@ -24,7 +25,17 @@ export function tablesView(ctx, params = new URLSearchParams()) {
     h('option', { value: 'date' }, 'Date'),
     h('option', { value: 'az' }, 'A-Z'),
   );
-  const day = h('input', { type: 'date', 'aria-label': 'Show a single day' });
+  // To go back to the browser's own date input, replace this with:
+  //   const day = h('input', { type: 'date', 'aria-label': 'Show a single day' });
+  // and restore the `day.addEventListener('change', ...)` handler and the plain `day` in the toolbar.
+  const dayFilter = dayPicker({
+    today: () => ctx.now.date,
+    marked: () => new Set(state.items.map((r) => r.date)),
+    onChange(value) {
+      state.day = value;
+      paint();
+    },
+  });
   const upcomingBtn = h('button', { type: 'button', 'aria-pressed': 'true' }, 'Upcoming');
   const pastBtn = h('button', { type: 'button', 'aria-pressed': 'false' }, 'Past');
   const conflictBtn = h('button', { type: 'button', class: 'btn-small', 'aria-pressed': String(state.conflictsOnly) }, '⚠ Conflicts');
@@ -49,6 +60,7 @@ export function tablesView(ctx, params = new URLSearchParams()) {
     }
     state.loading = false;
     paint();
+    dayFilter.refresh();
   }
 
   function visible() {
@@ -167,10 +179,6 @@ export function tablesView(ctx, params = new URLSearchParams()) {
     state.sort = sort.value;
     paint();
   });
-  day.addEventListener('change', () => {
-    state.day = day.value;
-    paint();
-  });
   upcomingBtn.addEventListener('click', () => {
     if (!state.past) return;
     state.past = false;
@@ -195,7 +203,13 @@ export function tablesView(ctx, params = new URLSearchParams()) {
     { class: 'card toolbar' },
     h('div', { class: 'row' }, h('label', { class: 'field' }, 'Find', find), h('label', { class: 'field' }, 'Sort by', sort)),
     h('div', { class: 'seg', role: 'group', 'aria-label': 'Which reservations' }, upcomingBtn, pastBtn),
-    h('div', { class: 'row' }, h('label', { class: 'field' }, 'Day', day), h('div', { class: 'toolbar-end' }, conflictBtn)),
+    h(
+      'div',
+      { class: 'row' },
+      h('div', { class: 'field' }, h('span', {}, 'Day'), dayFilter.trigger),
+      h('div', { class: 'toolbar-end' }, conflictBtn),
+    ),
+    dayFilter.popover,
   );
 
   paint();
@@ -206,5 +220,11 @@ export function tablesView(ctx, params = new URLSearchParams()) {
     load();
   });
 
-  return { el: h('main', { class: 'view' }, toolbar, list), destroy: unsubscribe };
+  return {
+    el: h('main', { class: 'view' }, toolbar, list),
+    destroy() {
+      unsubscribe();
+      dayFilter.destroy();
+    },
+  };
 }

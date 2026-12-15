@@ -12,13 +12,22 @@ export function toast(message, { warn = false, ms = 3500 } = {}) {
 
 /** Opens a modal <dialog> with `content`. Returns { close }. */
 export function openSheet(title, content) {
-  const dlg = h('dialog', {}, h('h2', {}, title), content);
-  dlg.addEventListener('close', () => dlg.remove());
+  // The title takes the initial focus (autofocus) so no text field is focused on open,
+  // which would pop the on-screen keyboard. People tap a field when they want to type.
+  const dlg = h('dialog', {}, h('h2', { tabIndex: -1, autofocus: true }, title), content);
+  dlg.addEventListener('close', () => {
+    dlg.remove();
+    if (!document.querySelector('dialog[open]')) document.body.classList.remove('modal-open');
+  });
   dlg.addEventListener('click', (e) => {
     if (e.target === dlg) dlg.close(); // tap the backdrop to dismiss
   });
   document.body.append(dlg);
+  document.body.classList.add('modal-open'); // freeze the page behind the dialog
   dlg.showModal();
+  if (dlg.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) {
+    dlg.querySelector('h2').focus({ preventScroll: true });
+  }
   return { close: () => dlg.close(), el: dlg };
 }
 

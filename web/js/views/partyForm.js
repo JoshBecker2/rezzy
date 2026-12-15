@@ -17,9 +17,12 @@ export function partyForm({ restaurant, initial = {}, excludeId, submitLabel, on
 
   const name = h('input', { type: 'text', value: initial.partyName ?? '', maxLength: 80, required: true, autocomplete: 'off', placeholder: 'Party name' });
   const phone = h('input', { type: 'tel', value: initial.phone ?? '', inputMode: 'tel', required: true, autocomplete: 'off', placeholder: '(716) 635-9500' });
-  const when = h('input', { type: 'datetime-local', step: 900, required: true, value: initial.date ? `${initial.date}T${initial.start}` : '' });
+  // Separate date and time fields: a single datetime-local input overflowed narrow screens and,
+  // with a 15-minute step, rejected any time that wasn't on a quarter hour.
+  const dateIn = h('input', { type: 'date', required: true, 'aria-label': 'Date', value: initial.date ?? '' });
+  const timeIn = h('input', { type: 'time', required: true, 'aria-label': 'Time', value: initial.start ?? '' });
   const size = h('input', { type: 'number', min: restaurant.minPartySize, max: restaurant.maxPartySize, step: 1, inputMode: 'numeric', required: true, value: initial.size ?? '', placeholder: `${restaurant.minPartySize}+` });
-  const notes = h('textarea', { maxLength: 500, placeholder: 'Order notes. Never enter card numbers.' }, initial.notes ?? '');
+  const notes = h('textarea', { maxLength: 500, rows: 2, placeholder: 'Order notes. Never enter card numbers.' }, initial.notes ?? '');
 
   const chosen = new Set(initial.tables ?? []);
   const chips = restaurant.tables.map((t) =>
@@ -36,7 +39,7 @@ export function partyForm({ restaurant, initial = {}, excludeId, submitLabel, on
           recheck();
         },
       }),
-      h('span', {}, t.id, h('small', {}, `seats ${t.capacity}`)),
+      h('span', {}, t.id),
     ),
   );
 
@@ -45,8 +48,7 @@ export function partyForm({ restaurant, initial = {}, excludeId, submitLabel, on
   const submit = h('button', { type: 'submit', class: 'btn-primary' }, submitLabel);
 
   const slot = () => {
-    const [date, start] = when.value.split('T');
-    return { date, start, tables: [...chosen], size: size.value === '' ? null : Number(size.value) };
+    return { date: dateIn.value, start: timeIn.value, tables: [...chosen], size: size.value === '' ? null : Number(size.value) };
   };
   const slotReady = () => {
     const s = slot();
@@ -57,7 +59,7 @@ export function partyForm({ restaurant, initial = {}, excludeId, submitLabel, on
     status.replaceChildren();
     const warnings = state.warnings ?? [];
     if (state.kind === 'idle') {
-      status.append(h('p', { class: 'msg msg-info small' }, 'Pick date, time, tables and size to check for conflicts.'));
+      status.append(h('p', { class: 'msg msg-info small' }, 'Pick date, time, tables and size to check conflicts.'));
     } else if (state.kind === 'checking') {
       status.append(h('p', { class: 'msg msg-info small' }, 'Checking…'));
     } else if (state.kind === 'ok') {
@@ -106,16 +108,15 @@ export function partyForm({ restaurant, initial = {}, excludeId, submitLabel, on
     debouncedCheck();
   };
   recheck.cancel = debouncedCheck.cancel;
-  for (const el of [when, size]) el.addEventListener('input', recheck);
+  for (const el of [dateIn, timeIn, size]) el.addEventListener('input', recheck);
 
   const form = h(
     'form',
-    { class: 'form' },
+    { class: 'form party-form' },
     h('label', { class: 'field' }, 'Party name', name),
-    h('label', { class: 'field' }, 'Phone', phone),
-    h('label', { class: 'field' }, 'Date & time', when),
-    h('div', { class: 'field' }, h('span', { class: 'muted small' }, 'Tables (pick more than one to join them)'), h('div', { class: 'chips' }, chips)),
-    h('label', { class: 'field' }, 'Party size', size),
+    h('div', { class: 'row' }, h('label', { class: 'field' }, 'Phone', phone), h('label', { class: 'field' }, 'Party size', size)),
+    h('div', { class: 'field' }, h('span', {}, 'Date & time'), h('div', { class: 'row' }, dateIn, timeIn)),
+    h('div', { class: 'field' }, h('span', {}, 'Tables (pick more than one to join them)'), h('div', { class: 'chips' }, chips)),
     h('label', { class: 'field' }, 'Notes (optional)', notes),
     status,
     error,

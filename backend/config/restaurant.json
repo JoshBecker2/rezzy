@@ -10,6 +10,8 @@
     { "minSize": 15, "maxSize": 999, "minutes": 90 }
   ],
   "tables": [
+    { "id": "T2" },
+    { "id": "T3" },
     { "id": "T7", "capacity": 6 },
     { "id": "T8", "capacity": 6 },
     { "id": "T9", "capacity": 12 },
