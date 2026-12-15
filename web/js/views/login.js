@@ -82,7 +82,7 @@ export function loginView({ onSignedIn, notice }) {
     'main',
     { class: 'login' },
     h('h1', {}, 'Rezzy'),
-    h('p', { class: 'muted tagline' }, 'Reservation book'),
+    h('p', { class: 'muted tagline' }, 'by Forno Napoli'),
     card,
     isDev() ? h('p', { class: 'msg msg-info small' }, 'Dev mode: sign in as manager@rezzy.test (Level 0) or staff@rezzy.test (Level 1) with any password.') : null,
     install,
