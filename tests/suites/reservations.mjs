@@ -276,17 +276,51 @@ export function reservationSuite(label, getStore) {
     });
 
     describe('permissions (Level 0 vs Level 1)', () => {
-      it('Level 1 can read, check and create but is refused edit and delete', async () => {
+      it('Level 1 can read, check and create, but is refused delete', async () => {
         const h = await setup();
         const { body: created } = await book(h, {}, STAFF);
         const id = created.reservation.id;
 
         assert.equal((await h.call('GET /api/reservations', { user: STAFF, query: RANGE })).status, 200);
-        const edit = await h.call('PUT /api/reservations/{id}', { user: STAFF, params: { id }, body: party() });
-        assert.equal(edit.status, 403);
         const del = await h.call('DELETE /api/reservations/{id}', { user: STAFF, params: { id } });
         assert.equal(del.status, 403);
         assert.equal((await h.store.get(id)).status, 'active');
+      });
+
+      it('Level 1 can edit only the reservations they took', async () => {
+        const h = await setup();
+        const mine = (await book(h, {}, STAFF)).body.reservation;
+        const theirs = (await book(h, { tables: ['T9'], start: '19:00' }, MANAGER)).body.reservation;
+
+        const ok = await h.call('PUT /api/reservations/{id}', {
+          user: STAFF,
+          params: { id: mine.id },
+          body: party({ partyName: 'My Edit' }),
+        });
+        assert.equal(ok.status, 200);
+        assert.equal(ok.body.reservation.partyName, 'My Edit');
+        assert.equal(ok.body.reservation.takenBy.sub, STAFF.sub);
+
+        const refused = await h.call('PUT /api/reservations/{id}', {
+          user: STAFF,
+          params: { id: theirs.id },
+          body: party({ tables: ['T9'], start: '19:00', partyName: 'Hijack' }),
+        });
+        assert.equal(refused.status, 403);
+        assert.equal(refused.body.error, 'You can only edit reservations you took');
+        assert.equal((await h.call('GET /api/reservations', { user: MANAGER, query: RANGE })).body.reservations.find((r) => r.id === theirs.id).partyName, 'Amanda B');
+      });
+
+      it('a role with plain reservation:update (not :own) can edit anyone\'s', async () => {
+        const h = await setup();
+        const theirs = (await book(h, {}, STAFF)).body.reservation;
+        const res = await h.call('PUT /api/reservations/{id}', {
+          user: MANAGER,
+          params: { id: theirs.id },
+          body: party({ partyName: 'Manager Edit' }),
+        });
+        assert.equal(res.status, 200);
+        assert.equal(res.body.reservation.takenBy.sub, STAFF.sub);
       });
 
       it('Level 1 cannot see or manage the employee list', async () => {

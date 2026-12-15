@@ -4,6 +4,7 @@
     "reservation:check",
     "reservation:create",
     "reservation:update",
+    "reservation:update:own",
     "reservation:delete",
     "user:list",
     "user:invite",
@@ -18,7 +19,7 @@
     },
     "level1": {
       "label": "Staff",
-      "allow": ["reservation:read", "reservation:check", "reservation:create", "bug:report"]
+      "allow": ["reservation:read", "reservation:check", "reservation:create", "reservation:update:own", "bug:report"]
     }
   }
 }

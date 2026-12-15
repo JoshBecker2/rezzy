@@ -13,6 +13,8 @@ describe('GET /api/me', () => {
     const s = (await h.call('GET /api/me', { user: STAFF })).body;
     assert.equal(s.can['reservation:create'], true);
     assert.equal(s.can['reservation:update'], false);
+    assert.equal(s.can['reservation:update:own'], true);
+    assert.equal(m.can['reservation:update:own'], true);
     assert.equal(s.can['user:list'], false);
     assert.equal(s.restaurant.minPartySize, 10);
     assert.ok(s.restaurant.tables.length > 0);

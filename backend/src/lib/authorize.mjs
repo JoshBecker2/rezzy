@@ -77,10 +77,11 @@ export function identify(event, permissions = defaultPermissions) {
   };
 }
 
-/** Throws 403 unless the caller may perform `action`. */
+/** Throws 403 unless the caller may perform `action` (or any one of them, if an array is given). */
 export function authorize(event, action, permissions = defaultPermissions) {
   const user = identify(event, permissions);
-  if (action && !can(user.groups, action, permissions)) {
+  const actions = [action].flat().filter(Boolean);
+  if (actions.length && !actions.some((a) => can(user.groups, a, permissions))) {
     throw new HttpError(403, 'You do not have permission to do that');
   }
   return user;

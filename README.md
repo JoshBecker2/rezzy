@@ -15,9 +15,9 @@ A mobile-first reservation book for restaurant staff. Serverless on AWS (static 
 | Role | Group | Can |
 |---|---|---|
 | Manager (Level 0) | `level0` | Everything: create, edit, remove reservations; invite, edit, remove employees |
-| Staff (Level 1) | `level1` | View and **add** reservations, run the conflict check, report bugs. Cannot edit or remove reservations, see employees, or invite anyone |
+| Staff (Level 1) | `level1` | View and **add** reservations, run the conflict check, report bugs, and **edit only the reservations they took** (`reservation:update:own`). Cannot edit others' reservations, remove any, see employees, or invite anyone |
 
-Each API route requires one action string (`reservation:update`, `user:invite`, ...). A role lists the actions it allows (`"*"` and `"user:*"` wildcards work). Add a role by adding it to the JSON **and** creating a Cognito group with the same name. A role can only hand out permissions its holder already has.
+Each API route requires an action string (`reservation:update`, `user:invite`, ...); a route may accept any one of several, e.g. editing takes `reservation:update` (anyone's) or `reservation:update:own` (only reservations the caller took). A role lists the actions it allows (`"*"` and `"user:*"` wildcards work). Add a role by adding it to the JSON **and** creating a Cognito group with the same name. A role can only hand out permissions its holder already has.
 
 ## Conflict rules (`backend/config/restaurant.json`)
 

@@ -113,7 +113,7 @@ Resources:
     Properties: { UserPoolId: !Ref UserPool, GroupName: level0, Description: Manager - full access }
   GroupLevel1:
     Type: AWS::Cognito::UserPoolGroup
-    Properties: { UserPoolId: !Ref UserPool, GroupName: level1, Description: Staff - read and add reservations }
+    Properties: { UserPoolId: !Ref UserPool, GroupName: level1, Description: Staff - read and add reservations, edit their own }
 
   # ------------------------------------------------------------------- API
   Api:

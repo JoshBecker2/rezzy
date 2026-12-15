@@ -207,10 +207,14 @@ export function reservationRoutes({ store, config, permissions, now = () => new 
 
     {
       route: 'PUT /api/reservations/{id}',
-      action: 'reservation:update',
+      // Either may edit anyone's, or (":own") only the reservations they took themselves.
+      action: ['reservation:update', 'reservation:update:own'],
       async run({ user, body, params }) {
         const cur = await store.get(params.id);
         if (!cur || cur.status !== 'active') throw new HttpError(404, 'Reservation not found');
+        if (!can(user.groups, 'reservation:update', permissions) && cur.takenBy?.sub !== user.sub) {
+          throw new HttpError(403, 'You can only edit reservations you took');
+        }
         if (body.expectedUpdatedAt && body.expectedUpdatedAt !== cur.updatedAt) {
           throw new HttpError(409, 'This reservation was changed by someone else. Reload and try again.');
         }
